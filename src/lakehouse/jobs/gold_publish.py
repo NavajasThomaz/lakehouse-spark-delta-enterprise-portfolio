@@ -17,8 +17,16 @@ def main(date: str) -> None:
     t0 = perf_counter()
 
     customers = spark.read.format("delta").load(str(paths.silver / "customers"))
-    tx = spark.read.format("delta").load(str(paths.silver / "transactions")).filter(F.col("event_date") == date)
-    events = spark.read.format("delta").load(str(paths.silver / "events")).filter(F.col("event_date") == date)
+    tx = (
+        spark.read.format("delta")
+        .load(str(paths.silver / "transactions"))
+        .filter(F.col("event_date") == date)
+    )
+    events = (
+        spark.read.format("delta")
+        .load(str(paths.silver / "events"))
+        .filter(F.col("event_date") == date)
+    )
 
     # dim_customer
     dim_customer = (
@@ -80,10 +88,12 @@ def main(date: str) -> None:
     features = (
         tx_30d.groupBy("customer_id")
         .agg(
-            F.sum(F.when(F.col("status") == "approved", 1).otherwise(0)).alias("tx_approved_cnt_30d"),
-            F.sum(F.when(F.col("status") == "approved", F.col("amount_usd")).otherwise(F.lit(0))).alias(
-                "tx_approved_amount_usd_30d"
+            F.sum(F.when(F.col("status") == "approved", 1).otherwise(0)).alias(
+                "tx_approved_cnt_30d"
             ),
+            F.sum(
+                F.when(F.col("status") == "approved", F.col("amount_usd")).otherwise(F.lit(0))
+            ).alias("tx_approved_amount_usd_30d"),
             (F.sum(F.when(F.col("status") == "declined", 1).otherwise(0)) / F.count("*")).alias(
                 "tx_decline_rate_30d"
             ),

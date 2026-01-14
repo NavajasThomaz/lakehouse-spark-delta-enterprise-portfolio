@@ -1,10 +1,10 @@
 from __future__ import annotations
 
 import argparse
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from pathlib import Path
 
-from pyspark.sql import functions as F, types as T
+from pyspark.sql import functions as F
 
 from lakehouse.config import get_paths
 from lakehouse.io.writers import write_delta_append
@@ -12,20 +12,16 @@ from lakehouse.logging_utils import setup_logger
 from lakehouse.spark import build_spark
 
 
-def add_ingestion_cols(df, ingestion_file: str):
+def add_ingestion_cols(df, ingestion_file: str, ingestion_date: str):
     return (
         df.withColumn("ingestion_file", F.lit(ingestion_file))
-        .withColumn("ingestion_ts", F.lit(datetime.now(timezone.utc).isoformat()))
-        .withColumn("ingest_date", F.to_date(F.col("ingestion_ts")))
+        .withColumn("ingestion_ts", F.lit(datetime.now(UTC).isoformat()))
+        .withColumn("ingest_date", F.to_date(F.lit(ingestion_date)))
     )
 
 
 def read_customers_csv(spark, path: Path):
-    return (
-        spark.read.option("header", True)
-        .option("inferSchema", True)
-        .csv(str(path))
-    )
+    return spark.read.option("header", True).option("inferSchema", True).csv(str(path))
 
 
 def read_transactions_parquet(spark, path: Path):
@@ -48,9 +44,9 @@ def main(date: str) -> None:
 
     logger.info({"msg": "reading landing files", "date": date})
 
-    customers = add_ingestion_cols(read_customers_csv(spark, cust_file), str(cust_file))
-    transactions = add_ingestion_cols(read_transactions_parquet(spark, tx_file), str(tx_file))
-    events = add_ingestion_cols(read_events_jsonl(spark, ev_file), str(ev_file))
+    customers = add_ingestion_cols(read_customers_csv(spark, cust_file), str(cust_file), date)
+    transactions = add_ingestion_cols(read_transactions_parquet(spark, tx_file), str(tx_file), date)
+    events = add_ingestion_cols(read_events_jsonl(spark, ev_file), str(ev_file), date)
 
     # Bronze write (append), partition by ingest_date
     write_delta_append(customers, paths.bronze / "customers", partition_by=["ingest_date"])

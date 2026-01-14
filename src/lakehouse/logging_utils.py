@@ -2,7 +2,7 @@ from __future__ import annotations
 
 import logging
 import sys
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from pathlib import Path
 
 from pythonjsonlogger import jsonlogger
@@ -29,5 +29,5 @@ def setup_logger(name: str, log_file: Path | None = None) -> logging.Logger:
         logger.addHandler(fh)
 
     # add ISO time
-    logging.Formatter.converter = lambda *args: datetime.now(tz=timezone.utc).timetuple()
+    logging.Formatter.converter = lambda *args: datetime.now(tz=UTC).timetuple()
     return logger

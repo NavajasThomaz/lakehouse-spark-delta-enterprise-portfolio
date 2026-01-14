@@ -13,9 +13,7 @@ def write_delta_append(df: DataFrame, path: Path, partition_by: list[str] | None
     writer.save(str(path))
 
 
-def write_delta_overwrite_partitioned(
-    df: DataFrame, path: Path, partition_cols: list[str]
-) -> None:
+def write_delta_overwrite_partitioned(df: DataFrame, path: Path, partition_cols: list[str]) -> None:
     (
         df.write.format("delta")
         .mode("overwrite")

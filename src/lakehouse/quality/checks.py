@@ -1,9 +1,10 @@
 from __future__ import annotations
 
+from collections.abc import Iterable
 from dataclasses import dataclass
-from typing import Iterable
 
-from pyspark.sql import DataFrame, functions as F
+from pyspark.sql import DataFrame
+from pyspark.sql import functions as F
 
 
 @dataclass(frozen=True)
@@ -23,12 +24,7 @@ def check_not_null(df: DataFrame, cols: Iterable[str], name: str) -> CheckResult
 
 
 def check_unique(df: DataFrame, keys: list[str], name: str) -> CheckResult:
-    dup = (
-        df.groupBy(*[F.col(k) for k in keys])
-        .count()
-        .filter(F.col("count") > 1)
-        .count()
-    )
+    dup = df.groupBy(*[F.col(k) for k in keys]).count().filter(F.col("count") > 1).count()
     return CheckResult(name=name, passed=(dup == 0), details=f"duplicate_groups={dup}")
 
 

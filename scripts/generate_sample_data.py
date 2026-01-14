@@ -76,11 +76,13 @@ def main(date: str) -> None:
         )
 
     # simulate updates: pick 30 tx and change status/amount with later updated_at
-    for i in range(30):
+    for _i in range(30):
         row = tx[rng.randint(0, len(tx) - 1)]
         row["status"] = "refunded" if row["status"] == "approved" else row["status"]
         row["amount"] = round(float(row["amount"]) * rng.uniform(0.8, 1.2), 2)
-        row["updated_at"] = (datetime.fromisoformat(row["updated_at"]) + timedelta(hours=6)).isoformat()
+        row["updated_at"] = (
+            datetime.fromisoformat(row["updated_at"]) + timedelta(hours=6)
+        ).isoformat()
 
     tx_df = pd.DataFrame(tx)
     tx_path = dt_partition(landing, "files", "transactions", date) / "transactions.parquet"
